@@ -1,6 +1,4 @@
-require 'json'
-require 'http'
-require 'uri'
+require 'httparty'
 
 class BattlesController < ApplicationController
   def index
@@ -17,21 +15,21 @@ class BattlesController < ApplicationController
 
   def pega_carta_aleatoria
     uri = ENDPOINT_CARTA_ALEATORIA
-    res = Net::HTTP.get_response(uri)
+    res = HTTParty.get(uri)
 
-    if res.is_a?(Net::HTTPSucess)
-      begin
-        data = JSON.parse(res.body)
-        normaliza_carta(data)
-      rescue JSON::ParserError
-        placeholder_card("Resposta inválida da API")
-      end
+    Rails.logger.info "Status: #{response.code}"
+
+    if res.success?
+      data = res.parsed_response['data'][0]
+      normaliza_carta(data)
     else
-      placeholder_card("Erro HTTP: #{res.code}")
+      Rails.logger.error "Erro HTTP: #{res.code}"
+      {}
     end
 
-    rescue StandardError => e
-      placeholder_card("Erro: #{e.message}")
+  rescue StandardError => e
+    placeholder_card("Erro: #{e.message}")
+
   end
 
   def normaliza_carta(data)
